@@ -418,6 +418,14 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PNFM nfm_audio)
 
+### Repeater analyzer
+
+set(MODE_CPPSRC
+	proc_repeater.cpp
+	repeater_analyzer.cpp
+)
+DeclareTargets(PRPT repeater)
+
 ### OOK
 
 set(MODE_CPPSRC

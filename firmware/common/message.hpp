@@ -146,6 +146,8 @@ class Message {
         SSTVRXPhaseSlant = 88,
         SSTVRXCalibration = 89,
         SubCarData = 90,
+        RepeaterConfigure = 91,
+        RepeaterReport = 92,
         MAX
     };
 

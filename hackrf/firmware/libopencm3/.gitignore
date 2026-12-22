@@ -23,6 +23,11 @@ include/libopencm3/**/nvic.h
 include/libopencm3/**/**/nvic.h
 lib/**/vector_nvic.c
 lib/**/**/vector_nvic.c
+# These are source files, not generated from irq.yaml.
+!include/libopencm3/cm3/nvic.h
+!include/libopencm3/dispatch/nvic.h
+!include/libopencm3/lm4f/nvic.h
+!lib/dispatch/vector_nvic.c
 include/libopencmsis/efm32/
 include/libopencmsis/lm3s/
 include/libopencmsis/lpc13xx/

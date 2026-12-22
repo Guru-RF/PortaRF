@@ -34,6 +34,10 @@ set(CMAKE_CXX_COMPILER g++)
 add_executable(baseband_test EXCLUDE_FROM_ALL
 	${PROJECT_SOURCE_DIR}/main.cpp
 	${PROJECT_SOURCE_DIR}/dsp_fft_test.cpp
+	${PROJECT_SOURCE_DIR}/repeater_test.cpp
+	${BASEBAND}/repeater_analyzer.cpp
+	${BASEBAND}/dsp_squelch.cpp
+	${COMMON}/dsp_iir.cpp
 	${COMMON}/dsp_fft.cpp
 )
 

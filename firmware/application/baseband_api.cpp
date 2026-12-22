@@ -21,6 +21,7 @@
  */
 
 #include "baseband_api.hpp"
+#include "repeater_message.hpp"
 
 #include "audio.hpp"
 #include "tonesets.hpp"
@@ -62,6 +63,11 @@ static void send_message(const Message* const message) {
         while (shared_memory.baseband_message)
             /* spin */;
     }
+}
+
+void set_repeater_config(uint32_t generation, bool squelch, uint8_t volume) {
+    const RepeaterConfigureMessage message{generation, squelch, volume};
+    send_message(&message);
 }
 
 void AMConfig::apply() const {

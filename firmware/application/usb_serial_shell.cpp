@@ -20,6 +20,7 @@
  */
 
 #include "usb_serial_shell.hpp"
+#include "repeater_serial.hpp"
 #include "event_m0.hpp"
 #include "baseband_api.hpp"
 #include "core_control.hpp"
@@ -1436,6 +1437,7 @@ static const ShellCommand commands[] = {
     {"gotlight", cmd_gotlight},
     {"sysinfo", cmd_sysinfo},
     {"radioinfo", cmd_radioinfo},
+    {"rptlog", repeater::serial_command},
     {"pmemreset", cmd_pmemreset},
     {"settingsreset", cmd_settingsreset},
     {"sendpocsag", cmd_sendpocsag},

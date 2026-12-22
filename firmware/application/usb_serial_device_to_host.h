@@ -54,6 +54,8 @@ void init_serial_usb_driver(SerialUSBDriver* sdp);
 extern "C" {
 #endif
 size_t fillOBuffer(OutputQueue* oqp, const uint8_t* bp, size_t n);
+/* USB shell only. Return zero if its single bulk IN descriptor is busy. */
+size_t try_write_usb_chunk(const uint8_t* data, size_t length);
 #ifdef __cplusplus
 }
 #endif

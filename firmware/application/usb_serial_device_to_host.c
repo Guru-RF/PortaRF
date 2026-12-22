@@ -40,6 +40,21 @@
 
 SerialUSBDriver SUSBD1;
 
+// For long-running shell commands. USB DMA retains the source pointer until
+// completion. With one bulk IN descriptor, a successful submit guarantees
+// that the other buffer is free for the next chunk, even after a timeout.
+size_t try_write_usb_chunk(const uint8_t* data, size_t length) {
+    static uint8_t buffers[2][USBSERIAL_BUFFERS_SIZE];
+    static unsigned next;
+    if (length > USBSERIAL_BUFFERS_SIZE) length = USBSERIAL_BUFFERS_SIZE;
+    if (!length) return 0;
+    memcpy(buffers[next], data, length);
+    if (usb_transfer_schedule(&usb_endpoint_bulk_in, buffers[next], length, NULL, NULL) != 0)
+        return 0;
+    next ^= 1;
+    return length;
+}
+
 static void onotify(GenericQueue* qp) {
     SerialUSBDriver* sdp = chQGetLink(qp);
     uint8_t buff[USBSERIAL_BUFFERS_SIZE];

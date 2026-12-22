@@ -32,6 +32,8 @@ Hardware design files and firmware source code for the **OpenSourceSDRLab PortaR
 
 The full steps are in the **[Quick Start Guide](docs/Quick-Start-Guide.md)** ([PDF](docs/Quick-Start-Guide.pdf)).
 
+This development tree also includes **Receive > Repeater** for measuring narrowband FM. The [Repeater Analyzer guide](docs/Repeater-Analyzer.md) covers the development build, controls, measurement limits and bench checks. See [USB serial logging](SERIAL.md) to record all analyzer measurements and spectrum bins on a computer.
+
 ## Repository layout
 
 | Path | Contents |

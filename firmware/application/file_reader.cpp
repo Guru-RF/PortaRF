@@ -42,7 +42,7 @@ std::vector<std::string_view> split_string(std::string_view str, char c) {
     }
 
     if (start <= str.length() && !str.empty())
-        cols.emplace_back(&str[start], str.length() - start);
+        cols.emplace_back(str.substr(start));
 
     return cols;
 }
