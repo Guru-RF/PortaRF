@@ -49,6 +49,7 @@
 #include "ui_rds.hpp"
 #include "ui_recon.hpp"
 #include "ui_repeater.hpp"
+#include "ui_tailchaser.hpp"
 // #include "ui_scanner.hpp"
 #include "ui_sd_over_usb.hpp"
 #include "ui_search.hpp"
@@ -140,6 +141,7 @@ const NavigationView::AppList NavigationView::appList = {
     {"repeater", "Repeater", RX, Color::green(), &bitmap_icon_options_radio, new ViewFactory<RepeaterView>()},
     {"search", "Search", RX, Color::yellow(), &bitmap_icon_search, new ViewFactory<SearchView>()},
     {"subghzd", "SubGhzD", RX, Color::yellow(), &bitmap_icon_remote, new ViewFactory<SubGhzDView>()},
+    {"tailchaser", "TailChaser", RX, Color::green(), &bitmap_icon_options_radio, new ViewFactory<TailChaserView>()},
     {"weather", "Weather", RX, Color::green(), &bitmap_icon_thermometer, new ViewFactory<WeatherView>()},
     /* TX ********************************************************************/
     {"aprstx", "APRS TX", TX, ui::Color::green(), &bitmap_icon_aprs, new ViewFactory<APRSTXView>()},

@@ -11,6 +11,7 @@ namespace repeater {
 class Analyzer {
    public:
     static constexpr unsigned sample_rate = 48'000;
+    static constexpr unsigned subaudio_rate = 2'000;
     static constexpr unsigned window_samples = sample_rate * 2 / 5;
     static constexpr float full_scale_hz = 5000.0f;
 
@@ -20,6 +21,7 @@ class Analyzer {
     bool push(float i, float q, bool clipped = false);
     const Measurement& reading() const { return result_; }
     float deviation() const { return deviation_; }
+    float subaudio() const { return subaudio_; }
     bool settling() const { return settling_ != 0; }
     void mark_gap(bool overflow = false) {
         segment_.gap = window_.gap = true;
@@ -90,7 +92,7 @@ class Analyzer {
     std::array<Goertzel, 50> tones_{};
     std::array<float, 120> sine_{};
     unsigned samples_{}, settling_{};
-    float prev_i_{}, prev_q_{}, carrier_{}, deviation_{};
+    float prev_i_{}, prev_q_{}, carrier_{}, deviation_{}, subaudio_{};
     uint64_t over_2500_{}, over_5000_{};
     float average_audio_power_{};
     // Fifteen contiguous 200 ms blocks form the short-term loudness window.

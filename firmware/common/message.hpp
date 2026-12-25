@@ -148,6 +148,7 @@ class Message {
         SubCarData = 90,
         RepeaterConfigure = 91,
         RepeaterReport = 92,
+        TailChaserSamples = 93,
         MAX
     };
 

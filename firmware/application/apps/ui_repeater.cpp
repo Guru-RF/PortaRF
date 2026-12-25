@@ -60,26 +60,27 @@ void RepeaterPanel::getAccessibilityText(std::string& result) {
         if (reading.loudness_valid) result += " " + number(reading.lufs, 1) + " LUFS";
         if (reading.ctcss_tenths) result += " CTCSS " + number(reading.ctcss_tenths / 10.0f, 1);
     }
-    result += muted ? " Muted" : automatic && !reading.carrier ? " Squelched" : " Listening";
+    result += muted ? " Muted" : automatic && !reading.carrier ? " Squelched"
+                                                               : " Listening";
 }
 
-void RepeaterPanel::draw_text(Painter& p, int x, int y, const std::string& str, Color color) {
+void RepeaterDisplay::draw_text(Painter& p, int x, int y, const std::string& str, Color color, int zoom) {
     const Point origin = screen_pos();
     const auto bg = Color::black();
     if (text_index_ >= previous_text_.size()) return;
     auto& old = previous_text_[text_index_++];
     if (!full_ && old.x == x && old.color.v == color.v && old.value == str) return;
-    const int end = x + static_cast<int>(str.size()) * 8;
-    const int old_end = old.x + static_cast<int>(old.value.size()) * 8;
-    if (full_) {
-        p.draw_string(origin + Point{x, y}, style().font, color, bg, str);
-    } else {
-        for (int col = std::min(x, old.x); col < std::max(end, old_end); col += 8) {
-            const char before = col >= old.x && col < old_end ? old.value[(col - old.x) / 8] : ' ';
-            const char after = col >= x && col < end ? str[(col - x) / 8] : ' ';
-            if (before == after && (after == ' ' || old.color.v == color.v)) continue;
-            p.draw_string(origin + Point{col, y}, style().font, color, bg, std::string_view{&after, 1});
-        }
+    const int width = zoom * 8;
+    const int end = x + static_cast<int>(str.size()) * width;
+    const int old_end = old.x + static_cast<int>(old.value.size()) * width;
+    const Style ink{style().font, bg, color};
+    const int first = full_ ? x : std::min(x, old.x);
+    const int last = full_ ? end : std::max(end, old_end);
+    for (int col = first; col < last; col += width) {
+        const char before = col >= old.x && col < old_end ? old.value[(col - old.x) / width] : ' ';
+        const char after = col >= x && col < end ? str[(col - x) / width] : ' ';
+        if (!full_ && before == after && (after == ' ' || old.color.v == color.v)) continue;
+        p.draw_char(origin + Point{col, y}, ink, after, zoom);
     }
     old.x = x;
     old.value = str;
@@ -251,15 +252,17 @@ void RepeaterPanel::paint_large(Painter& p, bool full) {
 
     const auto advice = repeater::advice(r, limit);
     const auto status = advice.grade == Grade::Over || advice.grade == Grade::Fault ? red
-                      : advice.grade == Grade::Good ? green
-                      : advice.grade == Grade::Near ? amber
-                      : advice.grade == Grade::Low ? Color::yellow() : cyan;
+                        : advice.grade == Grade::Good                               ? green
+                        : advice.grade == Grade::Near                               ? amber
+                        : advice.grade == Grade::Low                                ? Color::yellow()
+                                                                                    : cyan;
     if (full || status_color_ != status.v) {
         p.fill_rectangle({origin + Point{0, 2}, {4, 34}}, status);
         status_color_ = status.v;
     }
     text(8, 2, advice.title, status);
-    std::string monitor = muted ? "MUTE" : automatic ? (r.carrier ? "RX" : "QUIET") : "OPEN";
+    std::string monitor = muted ? "MUTE" : automatic ? (r.carrier ? "RX" : "QUIET")
+                                                     : "OPEN";
     if (r.status != Status::Settling) monitor += " " + number(r.rf_dbfs, 1) + " dBFS";
     right(2, monitor, dim);
     text(8, 21, log_error ? "SD error. CSV logging stopped." : advice.action, log_error ? red : fg);
@@ -270,7 +273,8 @@ void RepeaterPanel::paint_large(Painter& p, bool full) {
                            int marker = -1, Color mark = Color::white()) {
         const int length = static_cast<int>(count * std::clamp(fraction, 0.0f, 1.0f) + 0.5f);
         for (int n = 0; n < count; ++n) {
-            const auto ink = n == marker ? mark : n < length ? color : grid;
+            const auto ink = n == marker ? mark : n < length ? color
+                                                             : grid;
             auto& previous = segments_[id][n];
             if (full || previous != ink.v) {
                 p.fill_rectangle({origin + Point{x + n * 8, y}, {7, 8}}, ink);
@@ -343,7 +347,8 @@ void RepeaterPanel::paint_large(Painter& p, bool full) {
     const float now = std::max(positive, -negative);
     const float held = std::max(r.hold_positive, -r.hold_negative);
     text(8, 44, "FM DEVIATION", cyan);
-    text(128, 44, (preview ? "50ms " : "NOW ") + (valid || preview ? usage(now) : "--"), preview ? amber : valid ? level_color(now) : dim);
+    text(128, 44, (preview ? "50ms " : "NOW ") + (valid || preview ? usage(now) : "--"), preview ? amber : valid ? level_color(now)
+                                                                                                                 : dim);
     right(44, "HOLD " + (history ? usage(held) : "--"), history ? level_color(held) : dim);
     const auto peak = [&](unsigned id, int y, const char* name, float current, float hold) {
         const auto color = preview ? amber : level_color(std::abs(current));
@@ -371,7 +376,9 @@ void RepeaterPanel::paint_large(Painter& p, bool full) {
     right(185, "HOLD " + (history ? number(r.audio_hold_db, 1) : "--"), dim);
     const auto audio_level = [&](unsigned id, int y, const char* name, float db, bool available) {
         const bool loudness = id >= 4;
-        const auto color = loudness ? cyan : db >= -0.205999f ? red : db >= -1 ? amber : green;
+        const auto color = loudness ? cyan : db >= -0.205999f ? red
+                                         : db >= -1           ? amber
+                                                              : green;
         text(8, y, name, dim);
         meter(id, 64, y + 4, loudness ? 18 : 23, available ? (db + 60) / 60 : 0, color);
         right(y, (available ? number(db, 1) : "--") + (loudness ? " LUFS" : ""), available ? color : dim);
@@ -387,12 +394,12 @@ void RepeaterPanel::paint_large(Painter& p, bool full) {
     spectrum(319, 40);
 }
 
-RepeaterView::RepeaterView(NavigationView& nav)
-    : frequency_{{0, 0}, nav} {
-    add_children({&labels_, &frequency_, &amp_, &lna_, &vga_, &limit_, &step_, &monitor_, &volume_, &channel_, &panel_, &page_, &reset_, &log_, &reference_});
+RepeaterRxView::RepeaterRxView(NavigationView& nav, bool subaudio)
+    : subaudio_{subaudio}, frequency_{{0, 0}, nav} {
+    add_children({&labels_, &frequency_, &amp_, &lna_, &vga_});
+    if (!subaudio_) add_child(&limit_);
+    add_children({&step_, &monitor_, &volume_, &channel_});
     if (screen_width >= 320 && screen_height >= 480) {
-        panel_.wide = true;
-        panel_.set_parent_rect({0, 44, 320, 380});
         channel_.set_parent_rect({0, 39, 320, 4});
         const auto label = Color::light_grey();
         labels_.set_labels({
@@ -400,7 +407,7 @@ RepeaterView::RepeaterView(NavigationView& nav)
             {{128, 1}, "A", label},
             {{168, 1}, "LNA", label},
             {{240, 1}, "VGA", label},
-            {{8, 21}, "Lim", label},
+            {{8, 21}, subaudio_ ? "NFM" : "Lim", label},
             {{88, 21}, "Step", label},
             {{184, 21}, "SQ", label},
             {{256, 21}, "Vol", label},
@@ -413,11 +420,6 @@ RepeaterView::RepeaterView(NavigationView& nav)
         step_.set_parent_rect({128, 21, 40, 16});
         monitor_.set_parent_rect({208, 21, 32, 16});
         volume_.set_parent_rect({296, 21, 16, 16});
-        page_.set_parent_rect({0, 424, 64, 40});
-        reset_.set_parent_rect({64, 424, 64, 40});
-        log_.set_parent_rect({128, 424, 64, 40});
-        reference_.set_parent_rect({192, 424, 64, 40});
-        add_child(&guide_);
     }
 
     // Keep the Fs/4 tuning offset. Our image configures NFM playback itself.
@@ -425,12 +427,6 @@ RepeaterView::RepeaterView(NavigationView& nav)
     rx.mode = ReceiverModel::Mode::Capture;
     rx.sampling_rate = 3'072'000;
     rx.baseband_bandwidth = 1'750'000;
-    if (panel_.limit != 5000) panel_.limit = 2500;
-    limit_.set_by_value(panel_.limit);
-    limit_.on_change = [this](size_t, int32_t limit) {
-        panel_.limit = limit;
-        panel_.set_dirty();
-    };
     step_.set_by_value(settings_.loaded() ? receiver_model.frequency_step() : 12500);
     step_.on_change = [this](size_t, int32_t step) {
         frequency_.set_step(step);
@@ -462,7 +458,76 @@ RepeaterView::RepeaterView(NavigationView& nav)
         receiver_model.set_vga(v);
         restart();
     };
+}
 
+void RepeaterRxView::start(RepeaterDisplay& display) {
+    display_ = &display;
+    baseband::run_image(portapack::spi_flash::image_tag_repeater);
+    receiver_model.enable();
+    audio::set_rate(audio::Rate::Hz_24000);
+    // Open squelch can be loud. Limit the initial codec gain without
+    // overwriting the user's saved Mayhem volume until they turn the dial.
+    constexpr int startup_max = 70;
+    if (volume_.value() > startup_max) {
+        volume_.set_value(startup_max, false);
+        audio::headphone::set_volume(audio::headphone::volume_range().max + volume_t::decibel(startup_max - 99));
+    }
+    restart();
+    audio::output::start();
+}
+
+bool RepeaterRxView::on_encoder(EncoderEvent delta) {
+    // Editable fields consume their own turns. A button passes them here.
+    volume_.focus();
+    return volume_.on_encoder(delta);
+}
+
+bool RepeaterRxView::on_touch(TouchEvent event) {
+    // Children get first refusal. The meter and the Vol label provide
+    // a large target for returning the dial to volume after tuning.
+    if (event.type == TouchEvent::Type::Start) volume_.focus();
+    return true;
+}
+
+RepeaterRxView::~RepeaterRxView() {
+    audio::output::stop();
+    receiver_model.disable();
+    baseband::shutdown();
+}
+
+void RepeaterRxView::restart() {
+    display_->reset();
+    ++generation_;
+    configure_monitor();
+}
+
+void RepeaterRxView::configure_monitor() {
+    const auto mode = monitor_.selected_index_value();
+    display_->automatic = mode == Auto;
+    display_->muted = mode == Mute;
+    display_->set_dirty();
+    if (generation_) baseband::set_repeater_config(generation_, display_->automatic, volume_.value(), subaudio_);
+}
+
+RepeaterView::RepeaterView(NavigationView& nav)
+    : RepeaterRxView{nav, false} {
+    add_children({&panel_, &page_, &reset_, &log_, &reference_});
+    if (screen_width >= 320 && screen_height >= 480) {
+        panel_.wide = true;
+        panel_.set_parent_rect({0, 44, 320, 380});
+        page_.set_parent_rect({0, 424, 64, 40});
+        reset_.set_parent_rect({64, 424, 64, 40});
+        log_.set_parent_rect({128, 424, 64, 40});
+        reference_.set_parent_rect({192, 424, 64, 40});
+        add_child(&guide_);
+    }
+
+    panel_.limit = limit_hz_ == 5000 ? 5000 : 2500;
+    limit_.set_by_value(panel_.limit);
+    limit_.on_change = [this](size_t, int32_t limit) {
+        limit_hz_ = panel_.limit = limit;
+        panel_.set_dirty();
+    };
     page_.on_select = [this](Button&) {
         panel_.show_guide = false;
         guide_.set_text("Guide");
@@ -483,59 +548,15 @@ RepeaterView::RepeaterView(NavigationView& nav)
         panel_.set_dirty();
     };
 
-    baseband::run_image(portapack::spi_flash::image_tag_repeater);
-    receiver_model.enable();
-    audio::set_rate(audio::Rate::Hz_24000);
-    // Open squelch can be loud. Limit the initial codec gain without
-    // overwriting the user's saved Mayhem volume until they turn the dial.
-    constexpr int startup_max = 70;
-    if (volume_.value() > startup_max) {
-        volume_.set_value(startup_max, false);
-        audio::headphone::set_volume(audio::headphone::volume_range().max + volume_t::decibel(startup_max - 99));
-    }
-    restart();
-    audio::output::start();
+    start(panel_);
     repeater::serial_app_open(true);
-}
-
-bool RepeaterView::on_encoder(EncoderEvent delta) {
-    // Editable fields consume their own turns. A button passes them here.
-    volume_.focus();
-    return volume_.on_encoder(delta);
-}
-
-bool RepeaterView::on_touch(TouchEvent event) {
-    // Children get first refusal. The meter and the Vol label provide
-    // a large target for returning the dial to volume after tuning.
-    if (event.type == TouchEvent::Type::Start) volume_.focus();
-    return true;
 }
 
 RepeaterView::~RepeaterView() {
     repeater::serial_app_open(false);
-    audio::output::stop();
-    receiver_model.disable();
-    baseband::shutdown();
 }
 
-void RepeaterView::restart() {
-    panel_.reset();
-    ++generation_;
-    configure_monitor();
-}
-
-void RepeaterView::configure_monitor() {
-    const auto mode = monitor_.selected_index_value();
-    panel_.automatic = mode == Auto;
-    panel_.muted = mode == Mute;
-    panel_.set_dirty();
-    if (generation_) baseband::set_repeater_config(generation_, panel_.automatic, volume_.value());
-}
-
-void RepeaterView::update(const RepeaterReportMessage& message) {
-    if (message.generation != generation_) return;
-    panel_.reading = message.reading;
-    panel_.set_dirty();
+void RepeaterView::on_reading(const RepeaterReportMessage& message) {
     if (file_ || repeater::serial_logging()) log_reading(message);
 }
 

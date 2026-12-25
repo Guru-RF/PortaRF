@@ -65,8 +65,8 @@ static void send_message(const Message* const message) {
     }
 }
 
-void set_repeater_config(uint32_t generation, bool squelch, uint8_t volume) {
-    const RepeaterConfigureMessage message{generation, squelch, volume};
+void set_repeater_config(uint32_t generation, bool squelch, uint8_t volume, bool subaudio) {
+    const RepeaterConfigureMessage message{generation, squelch, volume, subaudio};
     send_message(&message);
 }
 

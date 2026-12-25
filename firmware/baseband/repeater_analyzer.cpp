@@ -13,8 +13,8 @@ constexpr std::array<uint16_t, 50> ctcss{{670, 693, 719, 744, 770, 797, 825, 854
                                           1318, 1365, 1413, 1462, 1514, 1567, 1598, 1622, 1655, 1679,
                                           1713, 1738, 1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995,
                                           2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541}};
-constexpr unsigned sub_decimation = 24;
-constexpr unsigned sub_rate = Analyzer::sample_rate / sub_decimation;
+constexpr unsigned sub_rate = Analyzer::subaudio_rate;
+constexpr unsigned sub_decimation = Analyzer::sample_rate / sub_rate;
 constexpr unsigned sub_count = Analyzer::window_samples / sub_decimation;
 
 float db(float power) {
@@ -41,7 +41,7 @@ void Analyzer::clear_window() {
 void Analyzer::reset() {
     filters_ = {};
     clear_window();
-    prev_i_ = prev_q_ = carrier_ = deviation_ = 0;
+    prev_i_ = prev_q_ = carrier_ = deviation_ = subaudio_ = 0;
     settling_ = sample_rate / 5;
     blocks_ = next_block_ = 0;
     over_2500_ = over_5000_ = 0;
@@ -72,6 +72,7 @@ bool Analyzer::push(float i, float q, bool clipped) {
     float sub = f.sub1.lowpass(deviation_, 0.000502432554f, -1.91326189f, 0.915271623f);
     sub = f.sub2.lowpass(sub, 0.000508201377f, -1.93522955f, 0.937262360f);
     sub = f.sub3.lowpass(sub, 0.000518513064f, -1.97449643f, 0.976570487f);
+    subaudio_ = sub;
 
     // Fixed 300-3400 Hz voice path, fourth-order Butterworth at each edge.
     float voice = f.hp1.highpass(deviation_, 0.964626232f, -1.92850849f, 0.929996442f);

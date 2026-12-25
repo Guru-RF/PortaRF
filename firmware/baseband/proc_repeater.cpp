@@ -13,6 +13,8 @@
 #include "repeater_monitor.hpp"
 #include "repeater_spectrum.hpp"
 
+#include <algorithm>
+
 namespace {
 
 class RepeaterProcessor final : public BasebandProcessor {
@@ -34,6 +36,7 @@ class RepeaterProcessor final : public BasebandProcessor {
             const auto& config = *static_cast<const RepeaterConfigureMessage*>(message);
             squelch_ = config.squelch;
             volume_ = config.volume;
+            stream_subaudio_ = config.subaudio;
             requested_ = config.generation;
         } else if (message->id == Message::ID::UpdateSpectrum) {
             // Like SpectrumCollector, work on the event thread. Bound each
@@ -75,13 +78,21 @@ class RepeaterProcessor final : public BasebandProcessor {
     }
 
    private:
+    void restart_subaudio() {
+        subaudio_.generation = generation_;
+        ++subaudio_.sequence;
+        decimation_ = sub_count_ = 0;
+    }
+
     void analyze(repeater::MeterInput::Block& block) {
         if (generation_ != block.generation) {
             generation_ = block.generation;
             analyzer_.reset();
             spectrum_.reset();
+            restart_subaudio();
         } else if (block.overflow || block.dma_missed != last_missed_) {
             analyzer_.mark_gap(block.overflow);
+            restart_subaudio();
         }
         last_missed_ = block.dma_missed;
         const buffer_c16_t work{block.samples.data(), block.samples.size(), repeater::Analyzer::sample_rate};
@@ -91,6 +102,15 @@ class RepeaterProcessor final : public BasebandProcessor {
             const float q = iq.p[n].imag();
             const bool active = !analyzer_.settling();
             const bool ready = analyzer_.push(i, q, block.clipped);
+            if (stream_subaudio_ && ++decimation_ == repeater::Analyzer::sample_rate / repeater::Analyzer::subaudio_rate) {
+                decimation_ = 0;
+                subaudio_.samples[sub_count_++] = static_cast<int16_t>(std::clamp(analyzer_.subaudio(), -8191.0f, 8191.0f));
+                if (sub_count_ == subaudio_.samples.size()) {
+                    sub_count_ = 0;
+                    ++subaudio_.sequence;
+                    shared_memory.application_queue.push(subaudio_);
+                }
+            }
             if (active) spectrum_.push(i, q, analyzer_.deviation());
             if (ready) {
                 // Number every completed window before either queue can drop it.
@@ -112,6 +132,9 @@ class RepeaterProcessor final : public BasebandProcessor {
     uint32_t generation_{};
     uint32_t report_id_{};
     uint16_t last_missed_{};
+    bool stream_subaudio_{};
+    unsigned sub_count_{}, decimation_{};
+    TailChaserSamplesMessage subaudio_{};
     alignas(4) std::array<complex16_t, 256> scratch_{};
     dsp::decimate::FIRC8xR16x24FS4Decim8 front_{};
     dsp::decimate::FIRC16xR16x32Decim8 decimator_{};

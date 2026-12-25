@@ -212,6 +212,7 @@ set(CPPSRC
 	usb_serial_shell.cpp
 	repeater_log.cpp
 	repeater_serial.cpp
+	tailchaser_decoder.cpp
 	usb_serial_shell_filesystem.cpp
 	usb_serial_event.cpp
 	usb_serial_thread.cpp
@@ -300,6 +301,7 @@ set(CPPSRC
 	apps/ui_recon_settings.cpp
 	apps/ui_recon.cpp
 	apps/ui_repeater.cpp
+	apps/ui_tailchaser.cpp
 	apps/ui_sd_over_usb.cpp
 	apps/ui_search.cpp
 	apps/ui_settings.cpp
